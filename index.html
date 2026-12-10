@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoanFlow prototipe</title>
+<meta name="claude:search" content="Prototipe interaktif aplikasi web LoanFlow untuk peminjaman inventaris dan penjualan merchandise organisasi mahasiswa. Pengguna dapat masuk sebagai pengurus atau peminjam, melihat dasbor, mengajukan pinjaman, menyetujui pengajuan, memindai QR atau memasukkan kode aset, mencatat kondisi barang, dan memesan merchandise. Tampilan seperti aplikasi SaaS dengan sidebar, kartu statistik dan tabel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a shipped Indonesian campus SaaS, calm and trustworthy
+   IDEA: the asset tag + logbook of an organisation's storeroom, made digital
+   PICTURE: the working app itself; landing hero shows a live dashboard card stack
+   COLOUR and TYPE: LoanFlow brand navy #0f2747, teal #0f9d8f, gold #e0a526; Plus Jakarta Sans
+   LAYOUT: sidebar app shell on desktop, bottom tab bar under 760px */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#0c1420);--pan:light-dark(#fff,#142132);--ink:light-dark(#0f1b2b,#e8eef5);--mut:light-dark(#5b6b7e,#9db0c4);--line:light-dark(#e2e7ee,#22344a);--navy:#0f2747;--teal:#0f9d8f;--tealS:light-dark(#e3f5f2,#0f3a38);--gold:#e0a526;--goldS:light-dark(#fdf3dc,#3a2f12);--red:#c8412f;--redS:light-dark(#fbe7e3,#3d1d18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}button,input,select,textarea{font:inherit}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font-weight:600;cursor:pointer}
+.btn.p{background:var(--teal);border-color:var(--teal);color:#fff}.btn.g{background:var(--gold);border-color:var(--gold);color:#1b1400}.btn.d{color:var(--red)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.land{background:var(--navy);color:#fff}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px max(5vw,16px);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:inherit;text-decoration:none}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:center;padding:clamp(20px,4vw,56px) max(5vw,16px) clamp(40px,6vw,80px);max-width:1240px;margin:auto}
+.hero h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05}.hero p{color:#c6d3e3;font-size:17px;max-width:34em}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.stackc{position:relative;min-height:380px}
+.stackc .card{position:absolute;background:#fff;color:#0f1b2b;border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.35);padding:18px}
+.feat{max-width:1240px;margin:auto;padding:clamp(28px,4vw,64px) max(5vw,16px);display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.feat div{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:20px}.feat h3{font-size:17px;margin:10px 0 6px}.feat p{margin:0;color:var(--mut);font-size:15px}
+.price{max-width:1240px;margin:auto;padding:0 max(5vw,16px) 56px}.price h2{font-size:32px;margin-bottom:18px}
+.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.tier{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:22px}.tier.hot{border:2px solid var(--teal)}
+.tier b{font-size:28px;display:block;margin:6px 0;white-space:nowrap}.tier ul{padding-left:18px;margin:10px 0 0;color:var(--mut);font-size:15px}
+footer{padding:24px max(5vw,16px);color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.stackc{min-height:330px}}
+</style>
+<section id="v-home" class="view">
+ <div class="land">
+  <div class="nav"><a class="logo" href="#home"><svg width="34" height="34" viewBox="0 0 34 34"><rect x="5" y="9" width="20" height="20" rx="4" fill="#0f9d8f"/><path d="M5 13l7-6h20l-7 6z" fill="#e0a526"/><rect x="10" y="15" width="4" height="4" fill="#fff"/><rect x="16" y="15" width="4" height="4" fill="#fff"/><rect x="10" y="21" width="4" height="4" fill="#fff"/><rect x="17" y="22" width="2" height="2" fill="#fff"/></svg>LoanFlow</a>
+   <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" style="background:transparent;color:#fff;border-color:#3a5577;display:inline-flex;align-items:center;text-decoration:none" href="#harga">Harga</a><a class="btn g" style="display:inline-flex;align-items:center;text-decoration:none" href="#masuk">Masuk / Coba demo</a></div></div>
+  <div class="hero">
+   <div><h1>Inventaris UKM tertib, dari scan QR sampai barang kembali.</h1>
+    <p>LoanFlow mencatat siapa meminjam apa, kapan harus kembali, dan bagaimana kondisinya. Katalog merchandise dan pre-order organisasi ada di dasbor yang sama.</p>
+    <div class="cta"><a class="btn p" style="display:inline-flex;align-items:center;text-decoration:none" href="#masuk">Coba demo gratis</a><a class="btn" style="background:transparent;color:#fff;border-color:#3a5577;display:inline-flex;align-items:center;text-decoration:none" href="#fitur">Lihat fitur</a></div></div>
+   <div class="stackc" aria-hidden="true">
+    <div class="card" style="left:0;right:12%;top:0">
+     <div style="font-size:13px;color:#5b6b7e">Dasbor UKM Fotografi</div>
+     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px">
+      <div style="background:#e3f5f2;border-radius:10px;padding:10px"><div style="font-size:24px;font-weight:800">42</div><div style="font-size:13px">aset tersedia</div></div>
+      <div style="background:#fdf3dc;border-radius:10px;padding:10px"><div style="font-size:24px;font-weight:800">9</div><div style="font-size:13px">sedang dipinjam</div></div>
+      <div style="background:#fbe7e3;border-radius:10px;padding:10px"><div style="font-size:24px;font-weight:800">2</div><div style="font-size:13px">terlambat</div></div></div>
+     <div style="display:flex;align-items:flex-end;gap:8px;height:90px;margin-top:14px">
+      <div style="flex:1;height:40%;background:#0f9d8f;border-radius:4px"></div><div style="flex:1;height:65%;background:#0f9d8f;border-radius:4px"></div><div style="flex:1;height:50%;background:#0f9d8f;border-radius:4px"></div><div style="flex:1;height:85%;background:#0f9d8f;border-radius:4px"></div><div style="flex:1;height:70%;background:#0f9d8f;border-radius:4px"></div><div style="flex:1;height:100%;background:#e0a526;border-radius:4px"></div></div>
+     <div style="font-size:13px;color:#5b6b7e;margin-top:6px">Peminjaman per minggu</div></div>
+    <div class="card" style="right:0;top:200px;width:58%">
+     <div style="display:flex;gap:12px;align-items:center"><div style="width:54px;height:54px;background:repeating-conic-gradient(#0f2747 0 25%,#fff 0 50%) 0 0/12px 12px;border-radius:6px;border:4px solid #0f2747"></div>
+      <div><div style="font-weight:700">Kamera Canon 1500D</div><div style="font-size:13px;color:#5b6b7e">ID FTG-007 · kembali 14 Des</div></div></div>
+     <div style="margin-top:12px;background:#0f9d8f;color:#fff;border-radius:8px;padding:8px 10px;font-weight:600;font-size:14px">Scan berhasil: serah terima tercatat</div></div>
+   </div>
+  </div>
+ </div>
+ <div id="fitur" class="feat">
+  <div><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="9" fill="var(--tealS)"/><path d="M10 10h6v6h-6zM20 10h6v6h-6zM10 20h6v6h-6zM21 21h2v2h-2zM24 24h2v2h-2z" fill="#0f9d8f"/></svg><h3>Scan QR atau kode ID</h3><p>Serah terima cukup pakai kamera HP. Sinyal gudang lemah? Ketik kode ID aset.</p></div>
+  <div><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="9" fill="var(--goldS)"/><path d="M10 12h16v14H10zM10 16h16M14 9v5M22 9v5" stroke="#b07d0e" stroke-width="2" fill="none"/></svg><h3>Pengajuan anti bentrok</h3><p>Formulir digital mengecek jadwal otomatis dan menerima unggahan surat peminjaman resmi.</p></div>
+  <div><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="9" fill="var(--redS)"/><path d="M18 9a6 6 0 0 1 6 6v5l2 3H10l2-3v-5a6 6 0 0 1 6-6zM16 26h4" stroke="#c8412f" stroke-width="2" fill="none"/></svg><h3>Pengingat WhatsApp</h3><p>Peminjam diingatkan H-1 dan saat jatuh tempo, pengurus melihat siapa yang terlambat.</p></div>
+  <div><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="9" fill="var(--tealS)"/><path d="M10 13h16l-2 12H12zM14 13a4 4 0 0 1 8 0" stroke="#0f9d8f" stroke-width="2" fill="none"/></svg><h3>Merchandise & pre-order</h3><p>Etalase kaos, totebag, dan stiker organisasi, pembayaran QRIS, rekap pesanan otomatis.</p></div>
+ </div>
+ <div id="harga" class="price"><h2>Paket langganan per UKM</h2>
+  <div class="tiers">
+   <div class="tier"><div>Gratis</div><b>Rp0</b><ul><li>1 admin, hingga 30 aset</li><li>QR dan riwayat pinjam</li></ul></div>
+   <div class="tier"><div>Basic</div><b>Rp50.000<small style="font-size:14px;font-weight:500">/bln</small></b><ul><li>2 admin, hingga 150 aset</li><li>Pengingat WhatsApp</li></ul></div>
+   <div class="tier hot"><div>Pro · paling dipilih</div><b>Rp100.000<small style="font-size:14px;font-weight:500">/bln</small></b><ul><li>5 admin, aset tak terbatas</li><li>Merchandise & pre-order (komisi 3%)</li><li>Laporan & ekspor data</li></ul></div>
+   <div class="tier"><div>Premium</div><b>Rp150.000<small style="font-size:14px;font-weight:500">/bln</small></b><ul><li>Multi-unit untuk BEM/fakultas</li><li>Audit trail lengkap, support prioritas</li></ul></div>
+  </div></div>
+ <footer>LoanFlow · Kelompok 7 Technopreneurship S1 Sistem Informasi · Prototipe untuk keperluan UAS, semua data di dalamnya adalah data contoh.</footer>
+</section>
+
+<style>
+.login{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--navy)}
+.lbox{background:var(--pan);border-radius:18px;padding:28px;width:min(440px,100%)}
+.role{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.role button{min-height:96px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-align:left;padding:14px;font-weight:600}
+.role button[aria-pressed=true]{border-color:var(--teal);background:var(--tealS)}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font-size:16px}
+</style>
+<section id="v-masuk" class="view login" hidden>
+ <form class="lbox" id="loginF">
+  <a class="logo" href="#home" style="color:var(--ink)">← LoanFlow</a>
+  <h2 style="font-size:28px;margin-top:14px">Masuk ke demo</h2>
+  <div class="role"><button type="button" data-role="admin" aria-pressed="true">Pengurus UKM<br><small style="font-weight:400;color:var(--mut)">Kelola aset, setujui, scan</small></button><button type="button" data-role="user" aria-pressed="false">Peminjam<br><small style="font-weight:400;color:var(--mut)">Lihat katalog, ajukan pinjam</small></button></div>
+  <label for="em">Email kampus</label><input id="em" type="email" value="demo@student.ac.id">
+  <label for="pw">Kata sandi</label><input id="pw" type="password" value="demo1234">
+  <button class="btn p" style="width:100%;margin-top:18px">Masuk</button>
+  <p style="font-size:13px;color:var(--mut);margin:12px 0 0">Akun demo sudah terisi. Tidak ada data yang dikirim ke mana pun.</p>
+ </form>
+</section>
+
+<style>
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.side{background:var(--navy);color:#d5e0ee;padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.side a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;color:inherit;text-decoration:none;font-weight:600;font-size:15px}
+.side a[aria-current=page]{background:#1d3b63;color:#fff}.side .badge{margin-left:auto;background:var(--gold);color:#1b1400;border-radius:99px;padding:0 8px;font-size:12px}
+.main{padding:24px clamp(16px,3vw,36px) 96px;max-width:1180px;width:100%}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}.top h1{font-size:30px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.st{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:16px}.st b{font-size:30px;display:block}.st span{color:var(--mut);font-size:14px}
+.pn{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}.pn h2{font-size:18px;margin-bottom:12px}
+.g2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:13px;color:var(--mut);font-weight:600}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.ok{background:var(--tealS);color:#0b7a6f}.wait{background:var(--goldS);color:#8a6206}.bad{background:var(--redS);color:var(--red)}.inf{background:light-dark(#e8eef7,#1d3047);color:light-dark(#284a7a,#a9c3e6)}
+:root[data-theme=dark] .ok,:root[data-theme=dark] .wait{color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.item{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.thumb{height:110px;border-radius:10px;display:grid;place-items:center;background:var(--tealS)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:9;max-width:90vw;transition:opacity .25s}
+.scan{aspect-ratio:1;max-width:320px;margin:auto;border-radius:18px;background:#0b1626;position:relative;overflow:hidden;display:grid;place-items:center}
+.scan::after{content:"";position:absolute;left:12%;right:12%;height:3px;background:var(--teal);box-shadow:0 0 18px var(--teal);animation:sl 2s ease-in-out infinite alternate}
+@keyframes sl{from{top:16%}to{top:84%}}
+.cond{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.cond button{min-height:56px;border-radius:10px;border:2px solid var(--line);background:var(--pan);color:var(--ink);font-weight:600;cursor:pointer}.cond button[aria-pressed=true]{border-color:var(--teal);background:var(--tealS)}
+.mbar{display:none}
+.note{font-size:13px;color:var(--mut)}
+@media(max-width:900px){.g2{grid-template-columns:1fr}}
+.st b{font-size:clamp(22px,6vw,30px);overflow-wrap:anywhere}td:first-child{white-space:nowrap}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+@media(max-width:760px){.app{grid-template-columns:1fr}.side{display:none}.mbar{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--navy);z-index:5;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}.mbar a{color:#d5e0ee;text-decoration:none;font-size:11px;white-space:nowrap;font-weight:600;min-height:44px;display:grid;place-items:center;padding:0 6px;border-radius:8px;text-align:center}.mbar a[aria-current=page]{background:#1d3b63;color:#fff}}
+</style>
+<div id="shell" class="app" hidden>
+ <nav class="side" id="side" aria-label="Menu utama"></nav>
+ <main class="main" id="main"></main>
+ <nav class="mbar" id="mbar" aria-label="Menu"></nav>
+</div>
+<div class="toast" id="toast" role="status" style="opacity:0;pointer-events:none"></div>
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>
+{
+const S={role:'admin',
+ assets:[
+  {id:'FTG-001',n:'Kamera Canon EOS 1500D',k:'Kamera',s:'Tersedia',c:'Baik'},
+  {id:'FTG-002',n:'Tripod Takara ECO-196',k:'Aksesori',s:'Dipinjam',c:'Baik'},
+  {id:'LOG-003',n:'Proyektor Epson EB-X500',k:'Elektronik',s:'Tersedia',c:'Baik'},
+  {id:'LOG-004',n:'Sound system portable 15"',k:'Elektronik',s:'Dipinjam',c:'Baik'},
+  {id:'LOG-005',n:'Tenda dome kapasitas 6',k:'Outdoor',s:'Perbaikan',c:'Rusak ringan'},
+  {id:'SKR-006',n:'Mic wireless (sepasang)',k:'Elektronik',s:'Tersedia',c:'Baik'},
+  {id:'FTG-007',n:'Lensa 50mm f/1.8',k:'Kamera',s:'Dipinjam',c:'Baik'},
+  {id:'SKR-008',n:'Banner stand roll-up',k:'Sekretariat',s:'Tersedia',c:'Baik'}],
+ loans:[
+  {no:'PJ-0412',a:'FTG-002',who:'Dina (Panitia Dies Natalis)',from:'08 Des',to:'12 Des',st:'Dipinjam'},
+  {no:'PJ-0413',a:'LOG-004',who:'HIMA SI',from:'05 Des',to:'09 Des',st:'Terlambat'},
+  {no:'PJ-0414',a:'FTG-007',who:'Raka (Anggota)',from:'09 Des',to:'14 Des',st:'Dipinjam'},
+  {no:'PJ-0415',a:'LOG-003',who:'BEM FST',from:'15 Des',to:'16 Des',st:'Menunggu',doc:'surat_bem_fst.pdf'},
+  {no:'PJ-0416',a:'SKR-006',who:'UKM Musik',from:'13 Des',to:'13 Des',st:'Menunggu',doc:'surat_ukm_musik.jpg'}],
+ merch:[{n:'Kaos UKM edisi 2026',p:85000,st:24,pre:true},{n:'Totebag kanvas',p:45000,st:40,pre:false},{n:'Stiker pack (6 pcs)',p:15000,st:120,pre:false},{n:'Lanyard + ID card',p:25000,st:0,pre:true}],
+ orders:[{no:'ORD-221',who:'Salsa',it:'Kaos UKM edisi 2026 (L) ×1',t:85000,st:'Lunas'},{no:'ORD-222',who:'Fajar',it:'Totebag kanvas ×2',t:90000,st:'Lunas'},{no:'ORD-223',who:'Nisa',it:'Lanyard + ID card ×1',t:25000,st:'Pre-order'}],
+ cart:[],cond:'Baik',scanned:null};
+try{const r=JSON.parse(localStorage.getItem('lf-role')||'null');if(r)S.role=r}catch(e){}
+const $=q=>document.querySelector(q);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rp=n=>'Rp'+n.toLocaleString('id-ID');
+const pill=s=>`<span class="pill ${({'Tersedia':'ok','Baik':'ok','Lunas':'ok','Disetujui':'ok','Selesai':'ok','Dipinjam':'inf','Menunggu':'wait','Pre-order':'wait','Perbaikan':'wait','Rusak ringan':'wait','Terlambat':'bad','Ditolak':'bad','Rusak berat':'bad','Hilang':'bad'})[s]||'inf'}">${esc(s)}</span>`;
+const aN=id=>(S.assets.find(a=>a.id===id)||{n:id}).n;
+function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.opacity=0,2600)}
+const MENU={admin:[['dasbor','Dasbor'],['inventaris','Inventaris'],['persetujuan','Persetujuan'],['scan','Scan'],['merch','Merchandise']],user:[['katalog','Katalog'],['ajukan','Ajukan pinjam'],['pinjamanku','Pinjamanku'],['toko','Toko']]};
+const V={};
+V.dasbor=()=>{const pend=S.loans.filter(l=>l.st==='Menunggu').length,late=S.loans.filter(l=>l.st==='Terlambat');
+ return `<div class="top"><div><h1>Dasbor UKM Fotografi</h1><div class="note">Data contoh · periode Desember 2026</div></div><a class="btn p" href="#scan" style="display:inline-flex;align-items:center;text-decoration:none">Scan QR serah terima</a></div>
+ <div class="stats"><div class="st"><b>${S.assets.filter(a=>a.s==='Tersedia').length}</b><span>aset tersedia</span></div><div class="st"><b>${S.loans.filter(l=>l.st==='Dipinjam'||l.st==='Terlambat').length}</b><span>sedang dipinjam</span></div><div class="st"><b>${pend}</b><span>menunggu persetujuan</span></div><div class="st"><b style="color:var(--red)">${late.length}</b><span>terlambat kembali</span></div><div class="st"><b>${rp(S.orders.reduce((s,o)=>s+o.t,0))}</b><span>penjualan merch bulan ini</span></div></div>
+ <div class="g2"><div class="pn"><h2>Peminjaman aktif</h2><table class="stack"><thead><tr><th>No.</th><th>Aset</th><th>Peminjam</th><th>Kembali</th><th>Status</th></tr></thead><tbody>${S.loans.filter(l=>l.st!=='Menunggu'&&l.st!=='Ditolak').map(l=>`<tr><td>${l.no}</td><td>${esc(aN(l.a))}</td><td>${esc(l.who)}</td><td>${l.to}</td><td>${pill(l.st)}</td></tr>`).join('')}</tbody></table></div>
+ <div class="pn"><h2>Perlu tindakan</h2>${late.map(l=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0"><div><b>${esc(aN(l.a))}</b><div class="note">${esc(l.who)} · jatuh tempo ${l.to}</div></div><button class="btn" data-remind="${l.no}">Kirim pengingat WA</button></div>`).join('')||'<p class="note">Tidak ada yang terlambat.</p>'}
+ <div class="row" style="justify-content:space-between;padding:10px 0"><div><b>${pend} pengajuan baru</b><div class="note">Cek surat & jadwal</div></div><a class="btn" href="#persetujuan" style="display:inline-flex;align-items:center;text-decoration:none">Tinjau</a></div>
+ <h2 style="margin-top:12px">Peminjaman per minggu</h2><div style="display:flex;align-items:flex-end;gap:8px;height:110px">${[6,9,7,12,10,14].map((v,i)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><span class="note">${v}</span><div style="width:100%;height:${v/14*80}%;background:${i==5?'var(--gold)':'var(--teal)'};border-radius:4px"></div></div>`).join('')}</div><div class="note">Minggu 1–6 semester ini</div></div></div>`};
+V.inventaris=()=>`<div class="top"><h1>Inventaris</h1><button class="btn p" id="addB">+ Tambah aset</button></div>
+ <div class="pn" id="addF" hidden><h2>Aset baru</h2><div class="g2"><div><label for="an">Nama barang</label><input id="an" placeholder="mis. Kamera Sony A6000"></div><div><label for="ak">Kategori</label><select id="ak"><option>Kamera</option><option>Elektronik</option><option>Outdoor</option><option>Sekretariat</option><option>Aksesori</option></select></div></div><div class="row" style="margin-top:14px"><button class="btn p" id="saveA">Simpan & buat QR</button><button class="btn" id="cancelA">Batal</button></div></div>
+ <div class="pn"><div class="row" style="margin-bottom:10px"><input id="q" placeholder="Cari nama atau kode ID…" style="max-width:320px"></div>
+ <table class="stack"><thead><tr><th>Kode ID</th><th>Nama barang</th><th>Kategori</th><th>Status</th><th>Kondisi</th><th>QR</th></tr></thead><tbody id="tb">${rowsA('')}</tbody></table><p class="note">Label QR dicetak di stiker; kode ID tertera di bawahnya sebagai cadangan.</p></div>`;
+function rowsA(q){q=q.toLowerCase();return S.assets.filter(a=>(a.n+a.id).toLowerCase().includes(q)).map(a=>`<tr><td><b>${a.id}</b></td><td>${esc(a.n)}</td><td>${esc(a.k)}</td><td>${pill(a.s)}</td><td>${pill(a.c)}</td><td><button class="btn" data-qr="${a.id}">Lihat QR</button></td></tr>`).join('')||'<tr><td colspan="6" class="note">Tidak ada aset yang cocok.</td></tr>'}
+V.persetujuan=()=>{const p=S.loans.filter(l=>l.st==='Menunggu');return `<div class="top"><h1>Persetujuan peminjaman</h1></div>${p.map(l=>`<div class="pn"><div class="row" style="justify-content:space-between"><div><div class="note">${l.no}</div><h2>${esc(aN(l.a))}</h2><div>${esc(l.who)} · ${l.from} – ${l.to}</div><div class="note">Lampiran: ${esc(l.doc||'-')} · Jadwal: tidak bentrok</div></div><div class="row"><button class="btn d" data-rej="${l.no}">Tolak</button><button class="btn p" data-acc="${l.no}">Setujui</button></div></div></div>`).join('')||'<div class="pn"><p>Semua pengajuan sudah ditinjau.</p></div>'}`};
+V.scan=()=>`<div class="top"><h1>Scan serah terima</h1></div><div class="g2"><div class="pn"><div class="scan"><svg width="150" height="150" viewBox="0 0 150 150"><path d="M10 40V10h30M110 10h30v30M140 110v30h-30M40 140H10v-30" stroke="#fff" stroke-width="5" fill="none"/></svg></div>
+ <p class="note" style="text-align:center">Arahkan kamera ke stiker QR. Di prototipe, tekan tombol simulasi.</p><div class="row" style="justify-content:center"><button class="btn p" id="simS">Simulasikan scan FTG-007</button></div>
+ <label for="mid">Atau ketik kode ID aset (sinyal lemah)</label><div class="row"><input id="mid" placeholder="mis. FTG-002" style="flex:1"><button class="btn" id="cekM">Cek</button></div></div>
+ <div class="pn" id="res">${scanRes()}</div></div>`;
+function scanRes(){const a=S.assets.find(x=>x.id===S.scanned);if(!a)return '<h2>Hasil scan</h2><p class="note">Belum ada aset dipindai.</p>';const l=S.loans.find(x=>x.a===a.id&&(x.st==='Dipinjam'||x.st==='Terlambat'));
+ if(!l)return `<h2>${esc(a.n)}</h2><p>${a.id} · ${pill(a.s)}</p><p class="note">Tidak ada peminjaman aktif. Serahkan barang hanya untuk pengajuan yang disetujui.</p>`;
+ return `<h2>Pengembalian: ${esc(a.n)}</h2><p>${l.no} · ${esc(l.who)} · jatuh tempo ${l.to} ${pill(l.st)}</p><label>Kondisi saat kembali</label><div class="cond">${['Baik','Rusak ringan','Rusak berat'].map(c=>`<button data-cond="${c}" aria-pressed="${S.cond===c}">${c}</button>`).join('')}</div><label for="cn">Catatan</label><textarea id="cn" rows="2" placeholder="mis. tutup lensa lengkap"></textarea><button class="btn p" id="doneR" data-l="${l.no}" style="width:100%;margin-top:14px">Konfirmasi pengembalian</button>`}
+V.merch=()=>`<div class="top"><h1>Merchandise</h1><span class="note">Komisi platform 3% per transaksi</span></div><div class="grid">${S.merch.map(m=>`<div class="item"><div class="thumb">${shirt()}</div><b>${esc(m.n)}</b><div>${rp(m.p)}</div><div class="row">${m.st?pill('Stok '+m.st):pill('Pre-order')}</div></div>`).join('')}</div>
+ <div class="pn" style="margin-top:18px"><h2>Pesanan terbaru</h2><table class="stack"><thead><tr><th>No.</th><th>Pembeli</th><th>Item</th><th>Total</th><th>Status</th></tr></thead><tbody>${S.orders.map(o=>`<tr><td>${o.no}</td><td>${esc(o.who)}</td><td>${esc(o.it)}</td><td style="white-space:nowrap">${rp(o.t)}</td><td>${pill(o.st)}</td></tr>`).join('')}</tbody></table></div>`;
+const shirt=()=>`<svg width="70" height="70" viewBox="0 0 70 70"><path d="M22 10l-14 9 6 11 6-3v33h30V27l6 3 6-11-14-9c-2 5-7 7-13 7s-11-2-13-7z" fill="#0f9d8f"/><circle cx="35" cy="36" r="6" fill="#e0a526"/></svg>`;
+V.katalog=()=>`<div class="top"><div><h1>Katalog aset</h1><div class="note">UKM Fotografi · data contoh</div></div></div><div class="grid">${S.assets.map(a=>`<div class="item"><div class="thumb"><svg width="60" height="60" viewBox="0 0 60 60"><rect x="10" y="18" width="40" height="30" rx="6" fill="#0f2747"/><circle cx="30" cy="33" r="9" fill="#0f9d8f"/><rect x="20" y="12" width="12" height="8" rx="2" fill="#0f2747"/></svg></div><b>${esc(a.n)}</b><div class="note">${a.id} · ${esc(a.k)}</div><div class="row" style="justify-content:space-between">${pill(a.s)}${a.s==='Tersedia'?`<a class="btn p" href="#ajukan" data-pick="${a.id}" style="display:inline-flex;align-items:center;text-decoration:none">Pinjam</a>`:''}</div></div>`).join('')}</div>`;
+V.ajukan=()=>`<div class="top"><h1>Ajukan peminjaman</h1></div><form class="pn" id="ajF" style="max-width:620px"><label for="fa">Aset</label><select id="fa">${S.assets.filter(a=>a.s!=='Perbaikan').map(a=>`<option value="${a.id}" ${a.id===S.pick?'selected':''}>${a.id} · ${esc(a.n)}</option>`).join('')}</select>
+ <div class="g2"><div><label for="f1">Tanggal ambil</label><input id="f1" type="date" required></div><div><label for="f2">Tanggal kembali</label><input id="f2" type="date" required></div></div>
+ <label for="fk">Keperluan kegiatan</label><input id="fk" required placeholder="mis. Dokumentasi seminar nasional"><label for="fs">Surat peminjaman resmi (PDF/foto)</label><input id="fs" type="file" accept=".pdf,image/*">
+ <label for="fw">Nomor WhatsApp untuk pengingat</label><input id="fw" inputmode="tel" placeholder="08xxxxxxxxxx" required><p id="cek" class="note" aria-live="polite"></p><button class="btn p" style="width:100%">Kirim pengajuan</button></form>`;
+V.pinjamanku=()=>`<div class="top"><h1>Pinjamanku</h1></div><div class="pn"><table class="stack"><thead><tr><th>No.</th><th>Aset</th><th>Tanggal</th><th>Status</th></tr></thead><tbody>${S.loans.filter(l=>l.mine||l.no==='PJ-0414').map(l=>`<tr><td>${l.no}</td><td>${esc(aN(l.a))}</td><td>${l.from} – ${l.to}</td><td>${pill(l.st)}</td></tr>`).join('')}</tbody></table><p class="note">Pengingat WhatsApp dikirim H-1 dan saat jatuh tempo. Tunjukkan QR barang ke pengurus saat ambil & kembali.</p></div>`;
+V.toko=()=>`<div class="top"><h1>Toko UKM</h1><span class="pill inf">Keranjang: ${S.cart.length}</span></div><div class="g2"><div class="grid">${S.merch.map((m,i)=>`<div class="item"><div class="thumb">${shirt()}</div><b>${esc(m.n)}</b><div>${rp(m.p)}</div><button class="btn ${m.st?'p':'g'}" data-buy="${i}">${m.st?'Tambah ke keranjang':'Pre-order'}</button></div>`).join('')}</div>
+ <div class="pn" style="align-self:start"><h2>Keranjang</h2>${S.cart.length?S.cart.map(i=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(S.merch[i].n)}</span><b>${rp(S.merch[i].p)}</b></div>`).join('')+`<div class="row" style="justify-content:space-between;margin-top:10px"><b>Total</b><b>${rp(S.cart.reduce((s,i)=>s+S.merch[i].p,0))}</b></div><button class="btn p" id="pay" style="width:100%;margin-top:12px">Bayar dengan QRIS</button><div id="qris"></div>`:'<p class="note">Keranjang masih kosong.</p>'}</div></div>`;
+function frame(r){const m=MENU[S.role],nb=S.loans.filter(l=>l.st==='Menunggu').length;
+ $('#side').innerHTML=`<a class="logo" href="#home" style="font-size:19px;margin-bottom:12px;color:#fff">LoanFlow</a>`+m.map(([k,t])=>`<a href="#${k}" ${k===r?'aria-current="page"':''}>${t}${k==='persetujuan'&&nb?`<span class="badge">${nb}</span>`:''}</a>`).join('')+`<div style="margin-top:auto;font-size:13px;padding:12px;color:#9db0c4">Masuk sebagai ${S.role==='admin'?'Pengurus UKM':'Peminjam'}</div><a href="#masuk">Ganti peran</a>`;
+ $('#mbar').innerHTML=m.map(([k,t])=>`<a href="#${k}" ${k===r?'aria-current="page"':''}>${t}</a>`).join('')+`<a href="#masuk">Peran</a>`}
+function route(){let r=(location.hash||'#home').slice(1);const pub=['home','masuk','fitur','harga'];
+ if(r==='fitur'||r==='harga'){show('home');setTimeout(()=>document.getElementById(r)?.scrollIntoView(),0);return}
+ if(pub.includes(r)){show(r);return}
+ if(!V[r]){r=S.role==='admin'?'dasbor':'katalog'}
+ if(!MENU[S.role].some(x=>x[0]===r)){S.role=MENU.admin.some(x=>x[0]===r)?'admin':'user'}
+ document.querySelectorAll('.view').forEach(v=>v.hidden=true);$('#shell').hidden=false;frame(r);$('#main').innerHTML=V[r]();window.scrollTo(0,0)}
+function show(id){$('#shell').hidden=true;document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+id)}
+addEventListener('hashchange',route);
+document.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;
+ if(d.role){document.querySelectorAll('[data-role]').forEach(b=>b.setAttribute('aria-pressed',b===t));S.role=d.role}
+ if(d.remind)toast('Pengingat WhatsApp terkirim ke peminjam '+d.remind+' (simulasi)');
+ if(d.acc||d.rej){const l=S.loans.find(x=>x.no===(d.acc||d.rej));l.st=d.acc?'Disetujui':'Ditolak';toast(l.no+(d.acc?' disetujui. Peminjam menerima notifikasi WA.':' ditolak.'));route()}
+ if(d.qr){const a=S.assets.find(x=>x.id===d.qr);toast('QR '+a.id+' siap dicetak sebagai stiker label')}
+ if(t.id==='addB'){$('#addF').hidden=false;$('#an').focus()}
+ if(t.id==='cancelA')$('#addF').hidden=true;
+ if(t.id==='saveA'){const n=$('#an').value.trim();if(!n){toast('Isi nama barang dulu');return}const id='UKM-'+String(S.assets.length+1).padStart(3,'0');S.assets.push({id,n,k:$('#ak').value,s:'Tersedia',c:'Baik'});toast('Aset '+id+' tersimpan, QR dibuat');route()}
+ if(t.id==='simS'){S.scanned='FTG-007';S.cond='Baik';$('#res').innerHTML=scanRes();toast('QR FTG-007 terbaca')}
+ if(t.id==='cekM'){const v=$('#mid').value.trim().toUpperCase();if(!S.assets.some(a=>a.id===v)){toast('Kode ID tidak ditemukan');return}S.scanned=v;S.cond='Baik';$('#res').innerHTML=scanRes()}
+ if(d.cond){S.cond=d.cond;document.querySelectorAll('[data-cond]').forEach(b=>b.setAttribute('aria-pressed',b===t))}
+ if(t.id==='doneR'){const l=S.loans.find(x=>x.no===d.l);l.st='Selesai';const a=S.assets.find(x=>x.id===l.a);a.c=S.cond;a.s=S.cond==='Baik'?'Tersedia':'Perbaikan';toast('Pengembalian '+l.no+' tercatat, kondisi: '+S.cond);S.scanned=null;$('#res').innerHTML=scanRes()}
+ if(d.pick)S.pick=d.pick;
+ if(d.buy!==undefined){S.cart.push(+d.buy);route();toast('Ditambahkan ke keranjang')}
+ if(t.id==='pay'){$('#qris').innerHTML=`<div style="text-align:center;margin-top:12px"><div style="width:140px;height:140px;margin:auto;background:repeating-conic-gradient(#0f2747 0 25%,#fff 0 50%) 0 0/14px 14px;border:8px solid #fff;outline:1px solid var(--line)"></div><p class="note">QRIS simulasi · berlaku 10 menit</p><button class="btn p" id="paid">Saya sudah bayar</button></div>`}
+ if(t.id==='paid'){const tot=S.cart.reduce((s,i)=>s+S.merch[i].p,0);S.orders.unshift({no:'ORD-'+(224+S.orders.length-3),who:'Anda',it:S.cart.map(i=>S.merch[i].n).join(', '),t:tot,st:'Lunas'});S.cart=[];route();toast('Pembayaran '+rp(tot)+' diterima (simulasi). Pesanan masuk ke pengurus.')}
+});
+document.addEventListener('input',e=>{if(e.target.id==='q')$('#tb').innerHTML=rowsA(e.target.value);
+ if(['f1','f2','fa'].includes(e.target.id)){const a=$('#f1').value,b=$('#f2').value,c=$('#cek');if(a&&b){c.textContent=b<a?'Tanggal kembali harus setelah tanggal ambil.':'Jadwal tersedia, tidak bentrok dengan pengajuan lain.';c.style.color=b<a?'var(--red)':'var(--teal)'}}});
+document.addEventListener('submit',e=>{e.preventDefault();
+ if(e.target.id==='loginF'){try{localStorage.setItem('lf-role',JSON.stringify(S.role))}catch(x){}location.hash=S.role==='admin'?'dasbor':'katalog'}
+ if(e.target.id==='ajF'){const a=$('#f1').value,b=$('#f2').value;if(b<a){toast('Periksa tanggal kembali');return}const fmt=s=>new Date(s+'T00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'short'});const no='PJ-0'+(417+S.loans.length-5);S.loans.push({no,a:$('#fa').value,who:'Anda',from:fmt(a),to:fmt(b),st:'Menunggu',mine:true,doc:$('#fs').files[0]?.name});toast(no+' terkirim. Pengurus akan meninjau.');location.hash='pinjamanku'}});
+route();
+}
+</script>
+</body>
+</html>
